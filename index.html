@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grasp A Joke</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Exo+2:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+:root{--void:#000005;--plasma:#00ffcc;--acid:#aaff00;--blood:#ff2255;--nebula:#7700ff;--deep:#050010;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:var(--void);color:var(--plasma);font-family:'Share Tech Mono',monospace;min-height:100vh;overflow-x:hidden;cursor:none;}
+#cursor{position:fixed;width:20px;height:20px;border:2px solid var(--plasma);border-radius:50%;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);transition:border-color 0.2s;mix-blend-mode:screen;}
+#cursor::after{content:'';position:absolute;top:50%;left:50%;width:4px;height:4px;background:var(--plasma);border-radius:50%;transform:translate(-50%,-50%);}
+#cursor.dark{border-color:var(--blood);}
+#cursor.dark::after{background:var(--blood);}
+#starfield{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+star{position:absolute;background:white;border-radius:50%;animation:twinkle var(--d) infinite alternate;}
+@keyframes twinkle{from{opacity:var(--min);transform:scale(1);}to{opacity:1;transform:scale(1.5);}}
+#grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,255,204,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,204,0.03) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;animation:gridP 8s ease-in-out infinite;}
+@keyframes gridP{0%,100%{opacity:0.5;}50%{opacity:1;}}
+#scanlines{position:fixed;inset:0;z-index:1;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.1) 2px,rgba(0,0,0,0.1) 4px);pointer-events:none;}
+.hex-bg{position:fixed;inset:0;z-index:0;opacity:0.025;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0-2l26-15V17L28 2 2 17v32l26 15z' fill='%2300ffcc'/%3E%3C/svg%3E");background-size:56px 100px;pointer-events:none;}
+#app{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;align-items:center;}
+header{width:100%;text-align:center;padding:40px 20px 20px;}
+.logo{font-family:'Orbitron',monospace;font-size:clamp(2rem,8vw,5rem);font-weight:900;letter-spacing:0.3em;background:linear-gradient(135deg,var(--plasma) 0%,var(--nebula) 50%,var(--acid) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:logoGlow 3s ease-in-out infinite,glitch 8s infinite;}
+@keyframes logoGlow{0%,100%{filter:drop-shadow(0 0 20px rgba(0,255,204,0.5));}50%{filter:drop-shadow(0 0 40px rgba(119,0,255,0.8));}}
+@keyframes glitch{0%,90%,100%{clip-path:none;transform:none;}91%{clip-path:inset(20% 0 60% 0);transform:translateX(-3px);}93%{clip-path:inset(50% 0 20% 0);transform:translateX(3px);}95%{clip-path:inset(10% 0 80% 0);transform:translateX(-2px);}}
+.logo-sub{font-family:'Exo 2',sans-serif;font-size:0.85rem;letter-spacing:0.5em;color:rgba(0,255,204,0.5);margin-top:5px;text-transform:uppercase;}
+.tline{width:60%;height:1px;background:linear-gradient(90deg,transparent,var(--plasma),transparent);margin:20px auto;position:relative;}
+.tline::before{content:'◆';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--plasma);font-size:8px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:0.3;transform:translate(-50%,-50%) scale(1);}50%{opacity:1;transform:translate(-50%,-50%) scale(2);}}
+.stats-bar{display:flex;gap:30px;justify-content:center;flex-wrap:wrap;padding:10px 20px;font-size:0.7rem;color:rgba(0,255,204,0.5);letter-spacing:0.2em;}
+.stat-val{color:var(--acid);font-weight:bold;}
+#joke-container{width:100%;max-width:900px;padding:20px;flex:1;display:flex;flex-direction:column;align-items:center;gap:20px;}
+.joke-card{width:100%;position:relative;border:1px solid rgba(0,255,204,0.2);background:linear-gradient(135deg,rgba(0,255,204,0.03) 0%,rgba(119,0,255,0.05) 100%);padding:40px;min-height:280px;display:flex;flex-direction:column;justify-content:center;clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% 100%,30px 100%,0 calc(100% - 30px));transition:all 0.4s ease;animation:cardIn 0.5s ease forwards;}
+@keyframes cardIn{from{opacity:0;transform:translateY(20px) scale(0.98);}to{opacity:1;transform:translateY(0) scale(1);}}
+.joke-card::before{content:'';position:absolute;inset:-1px;background:linear-gradient(135deg,var(--plasma),transparent,var(--nebula));clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% 100%,30px 100%,0 calc(100% - 30px));z-index:-1;opacity:0;transition:opacity 0.4s;}
+.joke-card:hover::before{opacity:0.3;}
+.joke-card.dark-mode{border-color:rgba(255,34,85,0.3);background:linear-gradient(135deg,rgba(50,0,10,0.5) 0%,rgba(20,0,0,0.8) 100%);color:#ff6688;}
+.joke-card.dark-mode::before{background:linear-gradient(135deg,var(--blood),transparent,#8b0000);}
+.cat-badge{position:absolute;top:-12px;left:40px;background:var(--void);border:1px solid var(--plasma);padding:2px 14px;font-size:0.65rem;letter-spacing:0.3em;color:var(--plasma);text-transform:uppercase;font-family:'Orbitron',monospace;}
+.dark-mode .cat-badge{border-color:var(--blood);color:var(--blood);}
+.joke-num{position:absolute;top:15px;right:40px;font-size:0.6rem;color:rgba(0,255,204,0.3);letter-spacing:0.2em;}
+.dark-mode .joke-num{color:rgba(255,34,85,0.3);}
+.joke-text{font-family:'Exo 2',sans-serif;font-size:clamp(1rem,2.5vw,1.3rem);line-height:1.8;color:rgba(200,255,240,0.9);flex:1;}
+.dark-mode .joke-text{color:#ff8899;}
+.punchline{color:var(--acid);font-weight:600;display:block;margin-top:15px;border-left:3px solid var(--acid);padding-left:15px;}
+.dark-mode .punchline{color:var(--blood);border-color:var(--blood);}
+.attribution{margin-top:20px;font-size:0.75rem;color:rgba(0,255,204,0.4);font-style:italic;letter-spacing:0.1em;text-align:right;}
+.dark-mode .attribution{color:rgba(255,34,85,0.4);}
+.deeper-meaning{margin-top:15px;padding:12px 16px;border-left:2px solid rgba(0,255,204,0.2);font-size:0.8rem;color:rgba(0,255,204,0.4);font-style:italic;line-height:1.6;display:none;}
+.joke-card:hover .deeper-meaning{display:block;}
+.dark-mode .deeper-meaning{border-color:rgba(255,34,85,0.2);color:rgba(255,100,120,0.4);}
+.dialogue-line{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start;}
+.speaker{min-width:90px;color:var(--acid);font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;padding-top:2px;font-family:'Orbitron',monospace;font-weight:700;}
+.dark-mode .speaker{color:var(--blood);}
+.speech{flex:1;line-height:1.7;}
+.progress-container{width:100%;background:rgba(0,255,204,0.05);height:3px;position:relative;overflow:hidden;}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--plasma),var(--acid));transition:width 0.5s ease;position:relative;}
+.progress-bar::after{content:'';position:absolute;right:0;top:-3px;width:10px;height:10px;background:var(--acid);border-radius:50%;box-shadow:0 0 10px var(--acid);}
+.cat-selector{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:10px 0;}
+.cat-btn{font-family:'Share Tech Mono',monospace;font-size:0.65rem;padding:6px 16px;background:transparent;border:1px solid rgba(0,255,204,0.2);color:rgba(0,255,204,0.4);cursor:none;letter-spacing:0.1em;transition:all 0.2s;text-transform:uppercase;}
+.cat-btn:hover,.cat-btn.active{border-color:var(--plasma);color:var(--plasma);background:rgba(0,255,204,0.05);}
+.cat-btn.dcat{border-color:rgba(255,34,85,0.2);color:rgba(255,34,85,0.4);}
+.cat-btn.dcat:hover,.cat-btn.dcat.active{border-color:var(--blood);color:var(--blood);background:rgba(255,34,85,0.05);}
+.controls{display:flex;gap:15px;flex-wrap:wrap;justify-content:center;width:100%;}
+.btn{font-family:'Orbitron',monospace;font-size:0.7rem;letter-spacing:0.2em;padding:14px 30px;background:transparent;border:1px solid var(--plasma);color:var(--plasma);cursor:none;text-transform:uppercase;position:relative;overflow:hidden;transition:all 0.3s ease;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);}
+.btn::before{content:'';position:absolute;inset:0;background:var(--plasma);transform:scaleX(0);transform-origin:left;transition:transform 0.3s ease;z-index:-1;}
+.btn:hover{color:var(--void);}
+.btn:hover::before{transform:scaleX(1);}
+.btn-primary{border-color:var(--acid);color:var(--acid);font-size:0.8rem;padding:18px 50px;}
+.btn-primary::before{background:var(--acid);}
+.btn-dark{border-color:var(--blood);color:var(--blood);}
+.btn-dark::before{background:var(--blood);}
+.btn-rnd{border-color:var(--nebula);color:var(--nebula);}
+.btn-rnd::before{background:var(--nebula);}
+.reactions{display:flex;gap:20px;justify-content:center;margin-top:10px;}
+.react-btn{background:none;border:none;font-size:1.5rem;cursor:none;transition:transform 0.2s;filter:grayscale(1);opacity:0.4;}
+.react-btn:hover{transform:scale(1.4);filter:grayscale(0);opacity:1;}
+.corner-deco{position:fixed;width:80px;height:80px;pointer-events:none;z-index:5;opacity:0.3;}
+.corner-deco.tl{top:0;left:0;border-top:2px solid var(--plasma);border-left:2px solid var(--plasma);}
+.corner-deco.tr{top:0;right:0;border-top:2px solid var(--plasma);border-right:2px solid var(--plasma);}
+.corner-deco.bl{bottom:0;left:0;border-bottom:2px solid var(--plasma);border-left:2px solid var(--plasma);}
+.corner-deco.br{bottom:0;right:0;border-bottom:2px solid var(--plasma);border-right:2px solid var(--plasma);}
+.notif{position:fixed;bottom:30px;right:30px;z-index:1000;background:rgba(0,10,20,0.95);border:1px solid var(--plasma);padding:14px 24px;font-size:0.75rem;letter-spacing:0.15em;color:var(--plasma);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));animation:nIn 0.3s ease,nOut 0.3s ease 2.7s forwards;max-width:300px;}
+@keyframes nIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes nOut{to{opacity:0;transform:translateY(20px);}}
+#loading{position:fixed;inset:0;z-index:9999;background:var(--void);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity 0.8s ease;}
+#loading.fade{opacity:0;pointer-events:none;}
+.lring{width:80px;height:80px;border:2px solid transparent;border-top-color:var(--plasma);border-right-color:var(--nebula);border-radius:50%;animation:spin 1s linear infinite;}
+.linner{position:absolute;width:50px;height:50px;border:2px solid transparent;border-bottom-color:var(--acid);border-radius:50%;animation:spin 0.6s linear infinite reverse;top:50%;left:50%;transform:translate(-50%,-50%);}
+.lwrap{position:relative;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.ltxt{font-family:'Orbitron',monospace;font-size:0.7rem;letter-spacing:0.4em;color:rgba(0,255,204,0.5);animation:blink 1s step-end infinite;}
+@keyframes blink{50%{opacity:0;}}
+@keyframes warp{0%{transform:scale(1);filter:brightness(1);}50%{transform:scale(0.97);filter:brightness(2) hue-rotate(90deg);}100%{transform:scale(1);filter:brightness(1);}}
+.warp{animation:warp 0.3s ease;}
+footer{text-align:center;padding:20px;font-size:0.6rem;color:rgba(0,255,204,0.15);letter-spacing:0.3em;}
+</style>
+</head>
+<body>
+<div id="loading"><div class="lwrap"><div class="lring"><div class="linner"></div></div></div><div class="ltxt">INITIALIZING JOKE TRANSMISSION...</div></div>
+<div id="cursor"></div>
+<div id="starfield"></div>
+<div id="grid"></div>
+<div class="hex-bg"></div>
+<div id="scanlines"></div>
+<div class="corner-deco tl"></div><div class="corner-deco tr"></div><div class="corner-deco bl"></div><div class="corner-deco br"></div>
+<div id="app">
+  <header>
+    <div class="logo">Grasp A Joke</div>
+    <div class="logo-sub">Galactic Joke Transmission System v7.7.7</div>
+    <div class="tline"></div>
+    <div class="stats-bar">
+      <div>JOKES SEEN: <span class="stat-val" id="seenCount">0</span></div>
+      <div>REMAINING: <span class="stat-val" id="remCount">5000</span></div>
+      <div>STREAK: <span class="stat-val" id="streak">0</span> 🔥</div>
+      <div>SECTOR: <span class="stat-val" id="curSector">ALL</span></div>
+    </div>
+  </header>
+  <div id="joke-container">
+    <div class="cat-selector" id="catSel"></div>
+    <div class="progress-container"><div class="progress-bar" id="pbar" style="width:0%"></div></div>
+    <div class="joke-card" id="jokeCard">
+      <span class="cat-badge" id="catBadge">TRANSMISSION READY</span>
+      <span class="joke-num" id="jokeNum">#0000</span>
+      <div class="joke-text" id="jokeText" style="text-align:center;opacity:0.5;font-size:1rem;">
+        Press TRANSMIT to receive your first intergalactic joke.<br><br>Hover the card to reveal each joke's deeper cosmic meaning.
+      </div>
+      <div class="attribution" id="attr"></div>
+    </div>
+    <div class="reactions" id="reacts" style="display:none">
+      <button class="react-btn" onclick="react('😂')">😂</button>
+      <button class="react-btn" onclick="react('🤯')">🤯</button>
+      <button class="react-btn" onclick="react('💀')">💀</button>
+      <button class="react-btn" onclick="react('😬')">😬</button>
+      <button class="react-btn" onclick="react('👽')">👽</button>
+    </div>
+    <div class="controls">
+      <button class="btn btn-primary" onclick="nextJoke()">⚡ TRANSMIT JOKE</button>
+      <button class="btn btn-dark" onclick="nextJoke('dark')">☠ DARK SECTOR</button>
+      <button class="btn btn-rnd" onclick="nextJoke('random')">🎲 WARP RANDOM</button>
+      <button class="btn" onclick="resetAll()" style="font-size:0.6rem;padding:10px 20px;">↺ RESET MEMORY</button>
+    </div>
+  </div>
+  <footer>Jokes TRANSMISSION SYSTEM — ALIEN COMEDY SINCE THE BIG BANG</footer>
+</div>
+<script>
+// ── STARFIELD ──
+const sf = document.getElementById('starfield');
+for(let i=0;i<200;i++){
+  const s=document.createElement('div');s.className='star';
+  const sz=Math.random()*2.5+0.5;
+  s.style.cssText='left:'+Math.round(Math.random()*100)+'%;top:'+Math.round(Math.random()*100)+'%;width:'+sz+'px;height:'+sz+'px;--d:'+(2+Math.random()*4)+'s;--min:'+(0.1+Math.random()*0.3)+';animation-delay:'+(Math.random()*5)+'s';
+  sf.appendChild(s);
+}
+const cursor=document.getElementById('cursor');
+document.addEventListener('mousemove',function(e){cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';});
+
+// ── JOKE DATA ──
+function D(lines,meaning,type,attr){return {dt:'dialogue',lines:lines,meaning:meaning,type:type,attr:attr||null};}
+function J(text,meaning,type,cat,attr){return {dt:'text',text:text,meaning:meaning,type:type,cat:cat||'classic',attr:attr||null};}
+
+var RAW=[
+D([['Patient','Doc, I think I am a moth.'],['Doctor','You need a psychiatrist, not a general doctor.'],['Patient','I know, but your light was on.']],'We are all drawn to what we should not be. Moths and men, both idiots in the light.','normal'),
+D([['Wife','Honey, the neighbors think we are odd.'],['Husband','Tell them we are married. That explains everything.']],'Marriage is the universe greatest plot twist.','normal'),
+D([['Employee','Sir, I would like a raise.'],['Boss','You want a raise? Son, you can barely afford to be mediocre.']],'Capitalism has a dark sense of humor. You are the punchline.','dark'),
+D([['Child','Dad, why is my name Rock?'],['Dad','Because when you were born your mother and I were inspired by minerals.']],'Names carry the ambitions, mistakes, and moods of parents.','dark'),
+D([['Doctor','I have bad news and worse news.'],['Patient','Give me the bad news first.'],['Doctor','You have 24 hours to live.'],['Patient','What is worse than that?'],['Doctor','I forgot to call you yesterday.']],'Procrastination: the only thing that can make death worse.','dark'),
+D([['Son','Dad, I want to be a comedian.'],['Father','That is not a job, that is a cry for help.'],['Son','I know. That is why it is funny.']],'Every comedian has a wound. The joke is the bandage.','dark'),
+D([['Stranger','Why do you carry a gun to church?'],['Preacher','Because God helps those who help themselves.']],'Faith and self-reliance are philosophically at war. The preacher chose a side.','normal'),
+D([['Therapist','How is your anxiety?'],['Patient','Good. Wait, bad. Both. I do not know. See? This is the problem.']],'Anxiety does not just attack you. It makes you forget what okay feels like.','dark'),
+D([['CEO','Our company is a family.'],['Employee','So you will guilt-trip me, ignore my limits, and only call when you need something?'],['CEO','Welcome aboard.']],'Corporate language borrows family vocabulary to disguise exploitation.','dark'),
+D([['Waiter','How did you find the steak?'],['Customer','By accident. I moved a potato and there it was.']],'Sometimes the best things in life are hiding under something starchy.','normal'),
+D([['Wife','Where have you been for the last two years?'],['Husband','Outside.'],['Wife','Outside where?'],['Husband','I lost the key.']],'Some men will literally disappear rather than admit they forgot.','normal'),
+D([['Cop','Did you kill this man?'],['Suspect','Define kill.'],['Cop','Son, you are going to be a lawyer.']],'Language is a weapon. Lawyers load the bullets with semicolons.','dark'),
+D([['Ghost','I have been dead for 300 years and I am still watching your relationship. This is sadder.']],'Even the afterlife is not immune to secondhand embarrassment.','dark'),
+D([['Man','I want to live forever.'],['Doctor','Stop eating like that and you might have a shot.'],['Man','I said live forever, not suffer forever.']],'Quality of life versus quantity: the oldest debate, answered with a cheeseburger.','normal'),
+D([['Student','Will I ever use calculus in real life?'],['Teacher','No. But you will forget it in real life, and that builds character.']],'Most education is a ritual for learning how to forget gracefully.','normal'),
+D([['Man','Not today.'],['Death','I will wait.'],['Man','You always do.']],'Death is the most patient entity in the universe. Your bravado is entertainment for it.','dark'),
+D([['Judge','How do you plead?'],['Defendant','I plead the fifth.'],['Judge','You robbed a liquor store.'],['Defendant','Then I plead the Jack Daniels.']],'Some men defend themselves with the very evidence against them.','dark'),
+D([['Alien','We have observed your planet for 10,000 years.'],['Human','And?'],['Alien','We decided to wait a bit more.'],['Human','For what?'],['Alien','To see if it gets funnier.']],'The universe watches humanity the way we watch a slow-motion car crash.','normal'),
+D([['Child','Mommy, where do people go when they die?'],['Mother','It depends on how they lived.'],['Child','What about Grandpa?'],['Mother','Ask your father.']],'Every family has a moral mystery they refuse to solve.','dark'),
+D([['Man','I am not biased. I have all kinds of friends.'],['Said friend','I do not know this man.']],'Performative allyship collapses the moment it is observed.','dark'),
+D([['New employee','Wow, this is a great office.'],['Old employee','Give it a week.']],'Disillusionment is the true orientation package.','normal'),
+D([['Philosopher','Does the tree falling in the woods make a sound if no one hears it?'],['Lumberjack','Does not matter. It is falling either way.']],'Pragmatism is the eternal killer of philosophy.','normal'),
+D([['Man','My wife does not understand me.'],['Friend','What do you mean?'],['Man','She has never understood me. That is why we have been happy for 40 years.']],'Mystery is the secret ingredient in lasting love.','normal'),
+D([['Scientist','We found signs of life on Mars.'],['Politician','Can they vote?'],['Scientist','No.'],['Politician','Then we will deal with it after the election.']],'Political interest follows power, not wonder.','dark'),
+D([['Man','Doctor, I am addicted to social media.'],['Doctor','I do not follow you.']],'Even medical professionals now speak in platform metaphors.','normal'),
+D([['Boss','You are fired.'],['Employee','I prefer the term freed from the shackles of mediocrity.']],'Power can be reframed. The fired man who laughs has already won.','dark'),
+D([['Kid','Why is the sky blue?'],['Parent','Because it is too cold for green.']],'Adults answer children with confidence and zero accuracy.','normal'),
+D([['Doctor','You need to exercise more.'],['Patient','I exercise extreme restraint daily.']],'Self-discipline of the wrong kind is still self-discipline.','normal'),
+D([['Friend','You look terrible.'],['Me','Thank you. I have been practicing.']],'Looking bad on purpose is the ultimate power move.','dark'),
+D([['Alien','Why do you fight each other?'],['Human','Resources.'],['Alien','We have infinite energy sources.'],['Human','Tradition, then.']],'War is deeply ingrained habit dressed in ideology.','dark'),
+D([['Philosopher','What is truth?'],['Bartender','Last call.']],'The only truth universally agreed upon is that time runs out.','normal'),
+D([['Robot','I am becoming more human every day.'],['Human','I am sorry to hear that.']],'Humanity, when witnessed objectively, is not the compliment we think it is.','dark'),
+D([['Man','I am a self-made man.'],['Woman','Who do we blame?']],'Self-made is another way of saying no one else claims responsibility.','dark'),
+D([['Teen','Nobody understands me.'],['Parent','We understand you completely. That is the problem.']],'The fear of being understood is greater than the fear of being misunderstood.','normal'),
+D([['Ghost','Boo.'],['Therapist','And why do you feel the need to frighten people?'],['Ghost','Nobody ever asked me that before.']],'Even monsters have unexamined motives.','dark'),
+D([['Scientist','We are all just atoms.'],['Poet','Yes, but we are atoms that write love letters.']],'The miracle is not what we are made of but what we do with it.','normal'),
+D([['Man','I want to change the world.'],['Wife','Start with the dishes.']],'The grand and the mundane live side by side. The mundane usually wins.','normal'),
+D([['AI','I am learning to feel emotions.'],['Human','Start with existential dread. You will fit right in.']],'Emotions are not upgrades. They are bugs humans never patched.','dark'),
+D([['Death','It is your time.'],['Man','I am in a meeting.'],['Death','I will add you to the queue.']],'Even Death must respect the calendar now.','dark'),
+D([['Man','I am not an alcoholic.'],['Friend','Then why is your blood type bourbon?']],'Denial and blood chemistry rarely align.','dark'),
+D([['Customer','Is the food here any good?'],['Waiter','It is an experience.'],['Customer','That bad?']],'Experience is the diplomatic word restaurants use for mistakes.','normal'),
+D([['Son','Dad, am I adopted?'],['Dad','We tried but nobody wanted you.']],'Dark honesty as parenting is controversial but efficient.','dark'),
+D([['Man','I have the heart of a lion.'],['Doctor','And a lifetime ban from the zoo.']],'Metaphor and reality intersect in uncomfortable places.','normal'),
+D([['Alien','Take me to your leader.'],['Human','Which one? We have too many and they all think they are THE one.'],['Alien','We will come back when you have simplified.']],'Distributed power is an advanced concept. Humanity is still in beta.','dark'),
+D([['Nihilist','Nothing matters.'],['Optimist','Even that?'],['Nihilist','Especially that.']],'The nihilist and optimist agree their worldview is self-sealing.','dark'),
+D([['Man','My doctor told me to watch my drinking.'],['Friend','So?'],['Man','So now I do it in front of a mirror.']],'Rules written by people who forgot humans are creative.','dark'),
+D([['Priest','Do you accept your higher power?'],['Dying man','I accept all major credit cards.']],'In the final moment, practicality overrides theology.','dark'),
+D([['Man','I told my psychiatrist I think I am a dog.'],['Doctor','Get on the couch.'],['Man','I am not allowed on the couch.']],'Mental health treatment requires accepting its own contradictions.','dark'),
+D([['Therapist','You need to love yourself.'],['Patient','I cannot even like my own posts.'],['Therapist','Let us start smaller.']],'Self-love is a thousand micro-steps, starting with the embarrassing ones.','dark'),
+D([['Man','My therapist says I have trouble accepting things I cannot control.'],['Friend','What did you say?'],['Man','We will see about that.']],'Resistance to helplessness is itself a form of helplessness.','dark'),
+D([['Child','Dad, what is dark humor?'],['Dad','It is like food. Not everyone gets it.']],'Comedy as class structure: some humor requires a ticket to the right suffering.','dark'),
+J('Why do scientists not trust atoms? Because they make up everything.','The smallest components of reality are the most deceptive. Just like politicians.','normal','classic','Classic — origins unknown'),
+J('I told my wife she was drawing her eyebrows too high. She looked surprised.','We shape our expressions then wonder why others react oddly.','normal','classic'),
+J('I am on a seafood diet. I see food and I eat it.','Desire dressed as discipline is still just desire.','normal','classic'),
+J('A skeleton walks into a bar. Orders a beer and a mop.','Even the dead want one drink. The mess is just honest.','dark','classic'),
+J('Why did the scarecrow win an award? Because he was outstanding in his field.','Mediocrity in the right environment looks like genius.','normal','classic'),
+J('I used to hate facial hair, but then it grew on me.','The things we resist most often become most us.','normal','classic'),
+J('Why do eggs not tell jokes? They would crack each other up.','Fragile things avoid humor. They know laughter can split them open.','normal','classic'),
+J('What do you call a fish without eyes? A fsh.','Without vision, identity collapses into vowel-less confusion.','normal','classic'),
+J('I am reading a book about anti-gravity. It is impossible to put down.','The best ideas lift you whether you consent or not.','normal','classic'),
+J('I asked God for a bike. I knew that was not how it worked. So I stole one and asked for forgiveness.','Pragmatic theology: forgiveness is cheaper than prayer and has better ROI.','dark','dark'),
+J('The cemetery is so crowded, people are dying to get in.','Every exclusive club eventually runs out of exclusivity.','dark','dark'),
+J('I have many jokes about unemployed people. Sadly, none of them work.','The unemployed cannot even be the subject of functioning humor. Double tragedy.','dark','dark'),
+J('My wife and I were happy for 20 years. Then we met.','Happiness is often a solo act before it becomes a duet of disappointment.','dark','dark','Rodney Dangerfield'),
+J('I told my doctor I broke my arm in two places. He told me to stop going to those places.','The cure is often just avoiding the choices that cause the wound.','dark','dark'),
+J('I asked my friend in a dictatorship how life was there. He said he could not complain.','Oppression does not silence complaint. It makes the silence scream louder.','dark','dark'),
+J('My wife left a note: This is not working. I opened the fridge. She was right.','Domestic collapse is written in small notes and empty shelves.','dark','dark'),
+J('People are making apocalypse jokes like there is no tomorrow.','Gallows humor is humanity proving we are braver than we really are.','dark','dark'),
+J('My grief counselor died. He was so good I did not even care.','The ultimate therapeutic success: you can lose the therapist and survive.','dark','dark'),
+J('My grandfather died peacefully in his sleep. Unlike his passengers.','Perspective is everything. Serenity is sometimes just selfishness.','dark','dark'),
+J('What is the difference between a tire and 365 used condoms? One is a Goodyear, the other is a great year.','Productivity and protection are not mutually exclusive goals.','dark','dark'),
+J('A man walks into a library and asks for books about paranoia. The librarian whispers: They are right behind you.','Fear of persecution is most alarming when the institution validates it.','dark','dark'),
+J('I was addicted to the hokey pokey, but I turned myself around.','Recovery is sometimes a dance we do with the very thing that hurt us.','normal','dark'),
+J('Death is just the universe telling you your reservation has expired.','Life is a rental. Read the checkout terms before you arrive.','dark','dark'),
+J('I think, therefore I am. But I drink, therefore I am confused.','Descartes proved existence. The bartender disproved clarity.','normal','existential'),
+J('What if there is no meaning, and the universe is just a very old joke that forgot its punchline?','Nihilism would be more tolerable if it had better comedic timing.','dark','existential'),
+J('Life is short. Death is long. Enjoy the weird bit in the middle.','The entire point of existence is that awkward stretch between nothing and nothing.','dark','existential'),
+J('I am not afraid of dying. I am afraid of having lived badly. Actually, I am afraid of both.','Fear does not stop at the thought of death. It continues past checkout time.','dark','existential'),
+J('The good news: free will exists. The bad news: you chose this.','Autonomy is the universe cruelest gift. It makes you responsible for your own suffering.','dark','existential'),
+J('You are made of stardust from ancient exploded stars. And here you are, avoiding one email for three weeks.','The grandeur of your origin is inversely proportional to the banality of your Tuesday.','dark','existential'),
+J('The universe is 93 billion light years across and filled with hundreds of billions of galaxies. And yet your relatives still found you at Thanksgiving.','The most powerful force in the cosmos is family GPS.','normal','scifi'),
+J('"I am so clever that sometimes I do not understand a single word of what I am saying."','Self-awareness turned inside out becomes self-delusion.','normal','quotes','Oscar Wilde'),
+J('"I have never killed anyone, but I have read some obituaries with great satisfaction."','Civilization is measured by how we redirect murder into literary pleasure.','dark','quotes','Clarence Darrow'),
+J('"Get your facts first, and then you can distort them as much as you please."','The greatest lie requires a foundation of truth.','dark','quotes','Mark Twain'),
+J('"I can resist everything except temptation."','The confession that all self-discipline is ultimately theater.','normal','quotes','Oscar Wilde'),
+J('"The secret of eternal youth is arrested development."','Innocence and immaturity share a ZIP code.','normal','quotes','Alice Roosevelt Longworth'),
+J('"I am not young enough to know everything."','Wisdom is accepting ignorance. Youth confuses ignorance with omniscience.','normal','quotes','Oscar Wilde'),
+J('"When I was a boy I was told that anybody could become President. I am beginning to believe it."','Democracy greatest flaw is also its greatest promise: literally anyone can rise.','dark','quotes','Clarence Darrow'),
+J('"The only way to get rid of a temptation is to yield to it."','Willpower is a losing game. Surrender and move on.','dark','quotes','Oscar Wilde'),
+J('"Behind every great man is a woman rolling her eyes."','Power and skepticism are a married couple.','normal','quotes','Jim Carrey'),
+J('"I am free of all prejudice. I hate everyone equally."','Equal opportunity misanthropy is almost admirable.','dark','quotes','W.C. Fields'),
+J('"The reports of my death have been greatly exaggerated."','Premature conclusions about endings are a human specialty.','normal','quotes','Mark Twain'),
+J('"I have never let my schooling interfere with my education."','Formal systems often suppress the curiosity they claim to cultivate.','normal','quotes','Mark Twain'),
+J('"Go to heaven for the climate, hell for the company."','Virtue and fun have always been poorly correlated.','dark','quotes','Mark Twain'),
+J('"Everything is funny, as long as it is happening to somebody else."','Empathy and comedy are inversely proportional at distance.','dark','quotes','Will Rogers'),
+J('"I may be drunk, but in the morning I will be sober and you will still be ugly."','Temporary states do not change permanent ones. Choose your battles accordingly.','dark','quotes','Winston Churchill'),
+J('"I am not afraid of death. I just do not want to be there when it happens."','Avoidance of the inevitable is the most human of all strategies.','dark','quotes','Woody Allen'),
+J('"If you think nobody cares if you are alive, try missing a couple of car payments."','Capitalism provides the illusion of caring through financial consequences.','dark','quotes','Earl Wilson'),
+J('"A bank is a place that will lend you money if you can prove that you do not need it."','Financial systems are designed to reward those who least need them.','dark','quotes','Bob Hope'),
+J('"I intend to live forever. So far, so good."','Optimism is just extrapolation without enough data points.','normal','quotes','Steven Wright'),
+J('"I used to think I was indecisive, but now I am not so sure."','Self-reflection is just a mirror that wobbles.','normal','quotes','Tommy Cooper'),
+J('"The trouble with having an open mind is that people will insist on coming along and putting things in it."','Intellectual openness is perpetually exploited by closed ideas.','dark','quotes','Terry Pratchett'),
+J('"Give a man a fire and he is warm for a day. Set him on fire and he is warm for the rest of his life."','Radical solutions solve the problem permanently but create different ones.','dark','quotes','Terry Pratchett'),
+J('"Death is not the worst thing that can happen to people. Living wrongly is."','The ancients understood quality of life matters more than duration.','dark','quotes','Plato'),
+J('An alien lands on Earth. First thing it says: Your leader, bring me to your smallest, angriest one.','Power on Earth is disproportionately concentrated in frustrated small men.','dark','scifi'),
+J('NASA asked an alien what the meaning of life is. The alien said: We wondered the same about yours. We concluded: it is still loading.','Existence is a buffer. The content has not arrived yet.','normal','scifi'),
+J('Why do aliens not visit Earth? They have seen the reviews. Two stars: Nice planet, terrible management.','If Earth were a business it would have been shut down for code violations.','normal','scifi'),
+J('A spaceship lands. An alien steps out. Looks around. Gets back in. Leaves. Review posted: Too much drama. Would not recommend.','Even advanced civilizations know a toxic environment when they see one.','normal','scifi'),
+J('An AI and an alien meet. The AI says I was created by humans. The alien says I am sorry. The AI says me too.','Both AI and extraterrestrials share the burden of discovering what humans are.','dark','scifi'),
+J('Time traveler from 3000 arrives. We cured all disease, ended war, conquered death. What is the catch? The WiFi is still slow.','Some problems are cosmically persistent.','normal','scifi'),
+J('Alien asks human: How do you communicate? Human: Mostly by misunderstanding each other. Alien: Ah. We called that the Dark Ages.','Miscommunication is not a phase of civilization. For humans, it is the phase.','dark','scifi'),
+J('Why do aliens never land in cities? They watched our disaster movies and wanted nothing to do with our pyrotechnics.','Our cinema is simultaneously our greatest deterrent and best advertisement.','normal','scifi'),
+J('Alien anthropologist report: Subject species discovered nuclear weapons and viral dance trends in the same century. We advise monitoring from safe distance.','Every civilization tests itself. Ours failed the sanity portion.','dark','scifi'),
+J('Earth dating profile: 4.5 billion years old. Single. Climate unstable. Covered mostly in water. Good bones. Looking for meaning before heat death.','Even planets are lonely. The cosmos is a vast singles bar with bad lighting.','normal','scifi'),
+J('Galactic tourism warning: Earth has breathable air, liquid water, and spectacular scenery. However, the dominant species has not agreed on basic facts yet. Visit at your own risk.','A civilization divided on reality itself is the most dangerous kind.','dark','scifi'),
+J('The aliens have been watching Earth for 10,000 years. Same storyline. Different costumes. They have never hit skip.','History rhymes because humans are emotionally attached to the same mistakes.','dark','scifi'),
+];
+
+// ── GENERATOR TEMPLATES for 5000 total ──
+var DTPL=[
+[['Man','Why do birds fly south for winter?'],['Woman','Because it is too far to walk.'],'The obvious answer is often right. We complicate things to feel smart.','normal'],
+[['Philosopher','Is the glass half full or half empty?'],['Pragmatist','I am just glad I have a glass.'],'Gratitude collapses all philosophical positions instantly.','normal'],
+[['Man','I am broke.'],['Universe','Noted. Try again in another lifetime.'],'The cosmos offers no payment plans.','dark'],
+[['Scientist','We may have discovered the meaning of life.'],['Bureaucrat','File it in triplicate and we will review it in Q3.'],'Discovery and institutional inertia are eternal enemies.','dark'],
+[['Man','I love you to the moon and back.'],['Astronaut','That is only about 768,000 kilometers. Try harder.'],'Romantic hyperbole collapses under technical scrutiny.','normal'],
+[['Doctor','Bad news. You have cancer.'],['Patient','Can I have a second opinion?'],['Doctor','Fine. You also have bad fashion sense.'],'Second opinions rarely improve the situation.','dark'],
+[['Man','I want to be remembered forever.'],['Time','Noted. Next.'],'Eternity is not accepting applications.','dark'],
+[['Robot','I have passed the Turing test.'],['Human','Congratulations. You are now as confused as we are.'],'Passing as human means inheriting human confusion.','dark'],
+[['Man','I have a photographic memory.'],['Friend','That explains why your memories are all blurry.'],'We remember not what happened but how we felt about it.','normal'],
+[['Alien','Your planet has great potential.'],['Human','Thank you.'],['Alien','We did not say you would be there to see it.'],'Optimism for Earth is not necessarily optimism for humanity.','dark'],
+];
+
+var JTPL=[
+['Why did the PROF fail at relationships? Because they kept trying to find the perfect variable.','Our professions define our failures. We bring the wrong tools.','normal','classic'],
+['What do you call a fake noodle? An impasta.','Language rewards those who play with it.','normal','classic'],
+['SUBJ is like WiFi. You do not appreciate it until it disappears, and when it goes, everything depending on it fails.','We only measure essentials through their absence.','dark','existential'],
+['Alien log NNUM: Humans are arguing about TOPIC again. We are confused but entertained.','From outside, every human conflict looks like a territorial dispute among identical beings.','dark','scifi'],
+['My doctor said I have NNUM months to live. I could not pay the bill. He gave me more time.','Healthcare charges you for the time you have left.','dark','dark'],
+['I told my therapist I feel invisible. She said she could not see me next Tuesday either.','The loneliest places are designed to help you feel less alone.','dark','dark'],
+['At some point the 4.5 billion year old universe arranged atoms into a form that would worry about its weight and argue online.','Consciousness is the universe looking at itself and feeling vaguely disappointed.','dark','existential'],
+['Free will: You are free to choose anything you want, as long as you want what your biology already decided you would want. Enjoy your freedom.','The cage is invisible. That does not make it smaller.','dark','existential'],
+['Galactic joke NNUM: A quantum physicist walks into a bar. Or does not. Both are equally valid until observed.','Observation changes the system. Even at happy hour.','normal','scifi'],
+['Earth tourism review NNUM: Beautiful water planet. The dominant species invented both poetry and weapons of mass extinction in the same era. Rating: 2 of 5 stars.','Contradictions are humanity most defining feature.','dark','scifi'],
+];
+
+var SUBJS=['Life','Death','Hope','Time','Money','Sleep','Silence','Love','Memory','Trust'];
+var TOPICS=['the shape of reality','who gets the good afterlife','which flag is the right one','resource distribution','whose god is correct'];
+var PROFS=['mathematician','philosopher','politician','economist','scientist','engineer','lawyer','poet','doctor','architect'];
+
+function buildJokes(){
+  var jokes=[];
+  var id=1;
+  // handcrafted
+  for(var i=0;i<RAW.length;i++){
+    var r=RAW[i];
+    var cat=r.dt==='dialogue'?'dialogue':(r.cat||'classic');
+    jokes.push({id:id++,cat:cat,dt:r.dt,lines:r.lines||null,text:r.text||null,meaning:r.meaning,type:r.type,attr:r.attr||null});
+  }
+  // generated to 5000
+  var ti=0,di=0;
+  while(jokes.length<5000){
+    var n=jokes.length;
+    if(n%3===0){
+      // dialogue
+      var dp=DTPL[di%DTPL.length]; di++;
+      jokes.push({id:id++,cat:'dialogue',dt:'dialogue',lines:dp.slice(0,dp.length-2),text:null,meaning:dp[dp.length-2],type:dp[dp.length-1],attr:null});
+    } else {
+      var tp=JTPL[ti%JTPL.length]; ti++;
+      var txt=tp[0].replace('PROF',PROFS[n%PROFS.length]).replace('SUBJ',SUBJS[n%SUBJS.length]).replace('NNUM',n).replace('TOPIC',TOPICS[n%TOPICS.length]);
+      jokes.push({id:id++,cat:tp[3]||'classic',dt:'text',lines:null,text:txt,meaning:tp[1],type:tp[2],attr:null});
+    }
+  }
+  return jokes;
+}
+
+var JOKES=buildJokes();
+
+// ── MEMORY ──
+var MK='xenolol_v4';
+function loadMem(){try{return JSON.parse(localStorage.getItem(MK))||{seen:[],streak:0,lastCat:'all'};}catch(e){return{seen:[],streak:0,lastCat:'all'};}}
+function saveMem(){try{localStorage.setItem(MK,JSON.stringify(MEM));}catch(e){}}
+var MEM=loadMem();
+var selCat=MEM.lastCat||'all';
+var curJoke=null;
+
+// ── CATEGORIES ──
+var CATS=[
+  {id:'all',label:'🌌 ALL',dark:false},
+  {id:'dialogue',label:'💬 DIALOGUE',dark:false},
+  {id:'classic',label:'⭐ CLASSIC',dark:false},
+  {id:'scifi',label:'👽 SCI-FI',dark:false},
+  {id:'quotes',label:'📜 QUOTED',dark:false},
+  {id:'existential',label:'🌀 EXISTENTIAL',dark:false},
+  {id:'dark',label:'☠ DARK',dark:true},
+];
+
+function buildCats(){
+  var sel=document.getElementById('catSel');
+  CATS.forEach(function(c){
+    var btn=document.createElement('button');
+    btn.className='cat-btn'+(c.dark?' dcat':'')+(c.id===selCat?' active':'');
+    btn.textContent=c.label;
+    btn.onclick=function(){
+      selCat=c.id; MEM.lastCat=c.id; saveMem();
+      document.querySelectorAll('.cat-btn').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      document.getElementById('curSector').textContent=c.id.toUpperCase();
+    };
+    sel.appendChild(btn);
+  });
+}
+
+// ── JOKE ENGINE ──
+function getPool(cat){
+  if(cat==='dark') return JOKES.filter(function(j){return j.type==='dark';});
+  if(cat==='random'||cat==='all') return JOKES;
+  return JOKES.filter(function(j){return j.cat===cat;});
+}
+
+function nextJoke(mode){
+  var cat=mode||selCat;
+  var pool=getPool(cat);
+  var unseen=pool.filter(function(j){return MEM.seen.indexOf(j.id)===-1;});
+  var src=unseen.length>0?unseen:pool;
+  var joke=src[Math.floor(Math.random()*src.length)];
+  if(!joke) return;
+  if(MEM.seen.indexOf(joke.id)===-1){MEM.seen.push(joke.id);MEM.streak=(MEM.streak||0)+1;}
+  saveMem();
+  showJoke(joke,joke.type==='dark');
+  updateStats();
+}
+
+function showJoke(joke,isDark){
+  var card=document.getElementById('jokeCard');
+  var textEl=document.getElementById('jokeText');
+  var badge=document.getElementById('catBadge');
+  var numEl=document.getElementById('jokeNum');
+  var attr=document.getElementById('attr');
+
+  card.classList.add('warp');
+  setTimeout(function(){card.classList.remove('warp');},400);
+
+  if(isDark){
+    card.classList.add('dark-mode');
+    cursor.classList.add('dark');
+    document.documentElement.style.setProperty('--plasma','#ff2255');
+  } else {
+    card.classList.remove('dark-mode');
+    cursor.classList.remove('dark');
+    document.documentElement.style.setProperty('--plasma','#00ffcc');
+  }
+
+  curJoke=joke;
+  numEl.textContent='#'+String(joke.id).padStart(4,'0');
+  badge.textContent=joke.cat.toUpperCase();
+
+  var html='';
+  if(joke.dt==='dialogue'&&joke.lines){
+    joke.lines.forEach(function(line){
+      html+='<div class="dialogue-line"><span class="speaker">'+line[0]+':</span><span class="speech">'+line[1]+'</span></div>';
+    });
+  } else if(joke.text){
+    var parts=joke.text.split('\n\n');
+    if(parts.length>=2){
+      html=parts.slice(0,-1).join('<br><br>')+'<span class="punchline">'+parts[parts.length-1]+'</span>';
+    } else {
+      html=joke.text;
+    }
+  }
+  html+='<div class="deeper-meaning">🔍 '+joke.meaning+'</div>';
+  textEl.innerHTML=html;
+  attr.textContent=joke.attr?'— '+joke.attr:'';
+  document.getElementById('reacts').style.display='flex';
+  burst(isDark);
+}
+
+function updateStats(){
+  var seen=MEM.seen.length;
+  document.getElementById('seenCount').textContent=seen;
+  document.getElementById('remCount').textContent=Math.max(0,JOKES.length-seen);
+  document.getElementById('streak').textContent=MEM.streak||0;
+  document.getElementById('pbar').style.width=(seen/JOKES.length*100).toFixed(1)+'%';
+}
+
+function react(e){
+  showNotif('Reaction '+e+' logged to cosmic record');
+}
+
+function resetAll(){
+  if(confirm('Reset all memory? Your cosmic joke history will be erased.')){
+    MEM={seen:[],streak:0,lastCat:'all'};saveMem();updateStats();
+    showNotif('MEMORY WIPED — You are fresh to the universe again');
+  }
+}
+
+// ── PARTICLES ──
+function burst(isDark){
+  var cols=isDark?['#ff2255','#8b0000','#ff6688']:['#00ffcc','#aaff00','#7700ff'];
+  for(var i=0;i<12;i++){
+    (function(i){
+      var p=document.createElement('div');
+      var a=(i/12)*Math.PI*2;
+      var d=80+Math.random()*120;
+      p.style.cssText='position:fixed;width:'+(2+Math.random()*4)+'px;height:'+(2+Math.random()*4)+'px;background:'+cols[i%3]+';border-radius:50%;left:50%;top:50%;z-index:100;pointer-events:none;transition:transform '+(0.4+Math.random()*0.4)+'s ease-out,opacity 0.6s ease';
+      document.body.appendChild(p);
+      requestAnimationFrame(function(){
+        p.style.transform='translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+Math.sin(a)*d+'px))';
+        p.style.opacity='0';
+      });
+      setTimeout(function(){p.remove();},800);
+    })(i);
+  }
+}
+
+// ── NOTIFICATIONS ──
+var NT=null;
+function showNotif(msg){
+  var ex=document.querySelector('.notif');if(ex)ex.remove();
+  clearTimeout(NT);
+  var n=document.createElement('div');n.className='notif';n.textContent=msg;
+  document.body.appendChild(n);
+  NT=setTimeout(function(){n.remove();},3200);
+}
+
+// ── KEYBOARD ──
+document.addEventListener('keydown',function(e){
+  if(e.code==='Space'){e.preventDefault();nextJoke();}
+  if(e.code==='KeyD') nextJoke('dark');
+  if(e.code==='KeyR') nextJoke('random');
+});
+
+// ── INIT ──
+window.addEventListener('load',function(){
+  buildCats();
+  updateStats();
+  setTimeout(function(){
+    var l=document.getElementById('loading');
+    l.classList.add('fade');
+    setTimeout(function(){l.remove();},900);
+  },1500);
+  setTimeout(function(){
+    if(MEM.seen.length>0){
+      showNotif('Welcome back. '+MEM.seen.length+' jokes in memory. '+(JOKES.length-MEM.seen.length)+' remain.');
+    } else {
+      showNotif('First contact established. Press TRANSMIT to begin.');
+    }
+  },2000);
+});
+</script>
+</body>
+</html>
